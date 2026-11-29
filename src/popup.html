@@ -1,0 +1,788 @@
+<!doctype html>
+<html lang="id" data-theme="system">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2FA Authenticator</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Unlock Screen (only shown when Master Password is enabled) -->
+    <section id="screen-unlock" class="screen screen-center" data-screen hidden>
+      <div class="unlock-panel">
+        <div class="unlock-head">
+          <div class="unlock-icon" id="unlock-logo">
+            <img class="unlock-brand-img" src="icons/icon-128.png" width="44" height="44" alt="">
+          </div>
+          <h1 id="unlock-title">Vault Terkunci</h1>
+        </div>
+        <p id="unlock-legacy-note" class="warn-banner" hidden></p>
+        <button type="button" id="btn-unlock-start-fresh" class="btn btn-primary btn-full" hidden></button>
+        <form id="unlock-form" class="stack-form">
+          <label class="field">
+            <span id="unlock-password-label">Password Utama</span>
+            <div class="input-with-action">
+              <input id="unlock-password" type="password" required autocomplete="current-password">
+              <button type="button" class="icon-btn eye-toggle" data-target="unlock-password" aria-label="Toggle password"></button>
+            </div>
+          </label>
+          <p id="unlock-error" class="form-error" hidden></p>
+          <button type="submit" id="unlock-submit" class="btn btn-primary btn-full">Buka</button>
+        </form>
+        <div class="unlock-footer">
+          <button type="button" id="btn-unlock-restore" class="btn-link"></button>
+          <span class="dot-sep" aria-hidden="true">·</span>
+          <button type="button" id="btn-unlock-reset" class="btn-link danger-link"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Popup Screen -->
+    <section id="screen-main" class="screen screen-main" data-screen hidden>
+      <header class="topbar">
+        <div class="topbar-brand">
+          <img class="brand-img" src="icons/icon-48.png" width="22" height="22" alt="">
+          <h1 id="main-app-title">2FA Authenticator</h1>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" id="btn-add-main" class="header-add-btn" hidden aria-label="Add account"></button>
+          <button type="button" id="btn-export-main" class="icon-btn" title="Import/export" hidden></button>
+          <button type="button" id="btn-lock" class="icon-btn" title="Lock" hidden></button>
+          <button type="button" id="nav-settings" class="icon-btn" title="Settings"></button>
+        </div>
+      </header>
+
+      <div id="main-toolbar" class="toolbar-row" hidden>
+        <div class="search-box">
+          <span class="search-icon" id="search-icon-slot"></span>
+          <input id="search" type="search" autocomplete="off" spellcheck="false">
+          <button type="button" id="search-clear" class="icon-btn-mini" hidden aria-label="Clear search">×</button>
+        </div>
+        <select id="sort" class="sort-select" aria-label="Sort"></select>
+      </div>
+
+      <div id="main-scroll" class="scroll-area main-scroll-list">
+        <div id="account-list" class="account-list"></div>
+        <div id="empty-state" class="empty-state" hidden></div>
+      </div>
+    </section>
+
+    <!-- Add Account Modal Overlay -->
+    <section id="screen-add" class="add-backdrop" data-screen hidden>
+      <div class="add-dialog" role="dialog" aria-modal="true" aria-labelledby="add-title">
+        <header class="add-dialog-header">
+          <h1 id="add-title">Tambah akun</h1>
+          <button type="button" id="add-back" class="icon-btn close-x-btn" aria-label="Close"></button>
+        </header>
+
+        <div class="segmented-tabs segmented-tabs-3" id="add-tabs" role="tablist">
+          <button type="button" class="seg-tab active" data-add-tab="qr"></button>
+          <button type="button" class="seg-tab" data-add-tab="manual"></button>
+          <button type="button" class="seg-tab" data-add-tab="paste"></button>
+        </div>
+
+        <div class="add-dialog-body">
+          <!-- Tab 1: QR / Google Authenticator -->
+          <div id="add-panel-qr" class="tab-panel">
+            <p id="qr-guide-steps" class="muted small-copy"></p>
+
+            <label id="qr-drop" class="dropzone" tabindex="0">
+              <div class="dropzone-icon" id="qr-drop-icon"></div>
+              <strong id="qr-drop-title"></strong>
+              <small id="qr-drop-hint"></small>
+              <input id="qr-file" type="file" accept="image/*" multiple hidden>
+            </label>
+
+            <div class="btn-row">
+              <button type="button" id="btn-qr-pick" class="btn btn-tonal flex-1"></button>
+              <button type="button" id="btn-qr-open-tab" class="icon-btn icon-btn-outlined" title="Open in tab"></button>
+              <button type="button" id="btn-qr-paste" class="btn btn-secondary"></button>
+            </div>
+
+            <div id="qr-queue-card" class="queue-card" hidden>
+              <div class="queue-header">
+                <strong id="qr-queue-status"></strong>
+                <button type="button" id="btn-qr-clear" class="btn-link danger-link"></button>
+              </div>
+              <div id="qr-queue-list" class="queue-pills"></div>
+              <button type="button" id="btn-qr-preview" class="btn btn-primary btn-full"></button>
+            </div>
+          </div>
+
+          <!-- Tab 2: Manual Key -->
+          <div id="add-panel-manual" class="tab-panel" hidden>
+            <form id="manual-form" class="stack-form compact-form">
+              <div class="field-pair">
+                <label class="field">
+                  <span id="manual-issuer-label"></span>
+                  <input id="manual-issuer" type="text" required maxlength="200">
+                </label>
+                <label class="field">
+                  <span id="manual-account-label"></span>
+                  <input id="manual-account" type="text" required maxlength="300">
+                </label>
+              </div>
+              <label class="field">
+                <span id="manual-secret-label"></span>
+                <textarea id="manual-secret" rows="2" required autocomplete="off" spellcheck="false" class="mono-textarea"></textarea>
+                <small id="manual-secret-status" class="hint-text"></small>
+              </label>
+
+              <div class="advanced-grid">
+                <label class="field">
+                  <span id="manual-type-label"></span>
+                  <select id="manual-type">
+                    <option value="totp" id="opt-type-totp">Time-based</option>
+                    <option value="hotp" id="opt-type-hotp">Counter-based</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span id="manual-algo-label"></span>
+                  <select id="manual-algorithm">
+                    <option value="SHA-1">SHA-1</option>
+                    <option value="SHA-256">SHA-256</option>
+                    <option value="SHA-512">SHA-512</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span id="manual-digits-label"></span>
+                  <select id="manual-digits">
+                    <option value="6">6</option>
+                    <option value="8">8</option>
+                  </select>
+                </label>
+                <label class="field" id="manual-period-wrap">
+                  <span id="manual-period-label"></span>
+                  <input id="manual-period" type="number" min="1" max="3600" value="30">
+                </label>
+                <label class="field" id="manual-counter-wrap" hidden>
+                  <span id="manual-counter-label"></span>
+                  <input id="manual-counter" type="number" min="0" value="0">
+                </label>
+              </div>
+
+              <div class="live-preview-card" id="manual-live-card">
+                <div class="live-preview-meta">
+                  <span id="manual-live-label"></span>
+                  <small id="manual-live-timer"></small>
+                </div>
+                <output id="manual-live-otp" class="live-otp">--- ---</output>
+              </div>
+
+              <button type="submit" id="btn-manual-save" class="btn btn-tonal btn-full"></button>
+            </form>
+          </div>
+
+          <!-- Tab 3: Paste URI / Transfer text -->
+          <div id="add-panel-paste" class="tab-panel" hidden>
+            <form id="uri-form" class="stack-form">
+              <p id="paste-desc" class="muted small-copy"></p>
+              <label class="field">
+                <textarea id="uri-input" rows="5" spellcheck="false" class="mono-textarea" required></textarea>
+              </label>
+              <button type="submit" id="btn-uri-preview" class="btn btn-tonal btn-full"></button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Import Preview Screen -->
+    <section id="screen-import-preview" class="screen" data-screen hidden>
+      <header class="sub-header">
+        <button type="button" id="preview-back" class="icon-btn back-btn"></button>
+        <h1 id="preview-title">Pratinjau Import</h1>
+      </header>
+      <div class="scroll-area padded-area">
+        <div class="preview-meta-bar">
+          <span id="preview-source" class="badge"></span>
+          <div class="preview-select-actions">
+            <button type="button" id="btn-preview-all" class="btn-link"></button>
+            <button type="button" id="btn-preview-none" class="btn-link"></button>
+          </div>
+        </div>
+        <p id="preview-skipped" class="warn-banner" hidden></p>
+        <div id="import-preview-list" class="import-list"></div>
+      </div>
+      <footer class="bottom-dock">
+        <button type="button" id="btn-confirm-import" class="btn btn-primary dock-primary"></button>
+        <button type="button" id="btn-cancel-import" class="btn btn-secondary dock-secondary"></button>
+      </footer>
+    </section>
+
+    <!-- Unified Import/Export Screen -->
+    <section id="screen-transfer" class="screen" data-screen hidden>
+      <header class="sub-header sub-header-between">
+        <div class="sub-header-left">
+          <button type="button" id="transfer-back" class="icon-btn back-btn"></button>
+          <h1 id="transfer-title">Import/export</h1>
+        </div>
+        <button type="button" id="btn-transfer-open-tab" class="icon-btn" title="Open in browser tab"></button>
+      </header>
+
+      <div class="transfer-tabs-wrap">
+        <div class="segmented-tabs segmented-tabs-2" id="transfer-mode-tabs" role="tablist">
+          <button type="button" class="seg-tab active" data-transfer-mode="import"></button>
+          <button type="button" class="seg-tab" data-transfer-mode="export"></button>
+        </div>
+      </div>
+
+      <!-- Transfer Mode 1: Import -->
+      <div id="transfer-panel-import" class="scroll-area padded-area">
+        <div class="import-drop-card" id="file-import-drop" tabindex="0">
+          <button type="button" id="btn-import-open-tab" class="drop-open-corner icon-btn" title="Open in browser tab"></button>
+          <div class="drop-circle-icon" id="file-drop-icon"></div>
+          <button type="button" id="btn-file-pick" class="drop-title-btn">
+            <strong id="file-drop-title">Choose files</strong>
+          </button>
+          <small id="file-drop-hint" class="muted small-copy"></small>
+          <input id="import-any-file" type="file" accept="image/*,.json,.txt,.uri,.2fas,application/json,text/plain" multiple hidden>
+        </div>
+
+        <form id="transfer-paste-form" class="stack-form transfer-paste-block">
+          <label class="field">
+            <span id="transfer-paste-label"></span>
+            <textarea id="transfer-paste-input" rows="4" spellcheck="false" class="mono-textarea" required></textarea>
+          </label>
+          <button type="submit" id="btn-transfer-paste-import" class="btn btn-secondary btn-full"></button>
+        </form>
+      </div>
+
+      <!-- Transfer Mode 2: Export -->
+      <div id="transfer-panel-export" class="export-wrapper" hidden>
+        <div id="export-auth-gate" class="scroll-area padded-area" hidden>
+          <div class="card-block">
+            <h2 id="export-gate-title"></h2>
+            <p id="export-gate-desc" class="muted small-copy"></p>
+            <form id="export-gate-form" class="stack-form">
+              <label class="field">
+                <span id="export-gate-pass-label"></span>
+                <input id="export-gate-password" type="password" required>
+              </label>
+              <p id="export-gate-error" class="form-error" hidden></p>
+              <button type="submit" id="export-gate-submit" class="btn btn-primary btn-full"></button>
+            </form>
+          </div>
+        </div>
+
+        <div id="export-content" class="export-wrapper">
+          <div id="export-empty-notice" class="empty-state" hidden></div>
+
+          <div id="export-populated" class="export-wrapper">
+            <div class="segmented-tabs segmented-tabs-4" id="export-tabs" role="tablist">
+              <button type="button" class="seg-tab active" data-export-tab="google-qr"></button>
+              <button type="button" class="seg-tab" data-export-tab="otpauth-qr"></button>
+              <button type="button" class="seg-tab" data-export-tab="files"></button>
+              <button type="button" class="seg-tab" data-export-tab="backup"></button>
+            </div>
+
+            <div class="scroll-area padded-area">
+              <!-- Google Migration QR Panel -->
+              <div id="export-panel-google-qr" class="tab-panel">
+                <p id="export-google-desc" class="muted small-copy"></p>
+                <div class="qr-stage">
+                  <canvas id="export-google-canvas" class="qr-canvas"></canvas>
+                  <div id="export-batch-nav" class="batch-nav" hidden>
+                    <button type="button" id="btn-export-prev-batch" class="btn btn-secondary btn-sm"></button>
+                    <span id="export-batch-label"></span>
+                    <button type="button" id="btn-export-next-batch" class="btn btn-secondary btn-sm"></button>
+                  </div>
+                </div>
+                <p id="export-period-warn" class="warn-banner" hidden></p>
+                <div class="btn-row">
+                  <button type="button" id="btn-export-google-png" class="btn btn-primary flex-1"></button>
+                  <button type="button" id="btn-export-google-uri" class="btn btn-secondary flex-1"></button>
+                </div>
+                <p class="warn-banner small-copy" id="export-warn-1"></p>
+              </div>
+
+              <!-- Standard Single-Account QR Panel -->
+              <div id="export-panel-otpauth-qr" class="tab-panel" hidden>
+                <p id="export-standard-desc" class="muted small-copy"></p>
+                <label class="field">
+                  <span id="export-select-label"></span>
+                  <select id="export-single-select"></select>
+                </label>
+                <div class="qr-stage">
+                  <canvas id="export-single-canvas" class="qr-canvas"></canvas>
+                </div>
+                <div class="btn-row">
+                  <button type="button" id="btn-export-single-png" class="btn btn-primary flex-1"></button>
+                  <button type="button" id="btn-export-single-uri" class="btn btn-secondary flex-1"></button>
+                </div>
+                <p class="warn-banner small-copy" id="export-warn-2"></p>
+              </div>
+
+              <!-- Universal File Export Panel -->
+              <div id="export-panel-files" class="tab-panel" hidden>
+                <p id="export-files-desc" class="muted small-copy"></p>
+                <div class="export-cards">
+                  <div class="card-block">
+                    <strong id="export-txt-title"></strong>
+                    <p id="export-txt-desc" class="muted small-copy"></p>
+                    <button type="button" id="btn-export-txt" class="btn btn-secondary btn-full"></button>
+                  </div>
+                  <div class="card-block">
+                    <strong id="export-ujson-title"></strong>
+                    <p id="export-ujson-desc" class="muted small-copy"></p>
+                    <button type="button" id="btn-export-ujson" class="btn btn-secondary btn-full"></button>
+                  </div>
+                  <div class="card-block">
+                    <strong id="export-aegis-title"></strong>
+                    <p id="export-aegis-desc" class="muted small-copy"></p>
+                    <button type="button" id="btn-export-aegis" class="btn btn-secondary btn-full"></button>
+                  </div>
+                </div>
+                <p class="warn-banner small-copy" id="export-warn-3"></p>
+              </div>
+
+              <!-- Encrypted Vault Backup Panel -->
+              <div id="export-panel-backup" class="tab-panel" hidden>
+                <div class="card-block">
+                  <p id="export-backup-desc" class="muted small-copy"></p>
+                  <form id="export-backup-form" class="stack-form">
+                    <div id="export-backup-pass-wrap" hidden>
+                      <label class="field">
+                        <span id="export-backup-pass-label"></span>
+                        <div class="input-with-action">
+                          <input id="export-backup-password" type="password" minlength="8" autocomplete="new-password">
+                          <button type="button" class="icon-btn eye-toggle" data-target="export-backup-password" aria-label="Toggle password"></button>
+                        </div>
+                      </label>
+                    </div>
+                    <button type="submit" id="btn-export-backup" class="btn btn-primary btn-full"></button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Settings Screen -->
+    <section id="screen-settings" class="screen" data-screen hidden>
+      <header class="sub-header">
+        <button type="button" id="settings-back" class="icon-btn back-btn"></button>
+        <h1 id="settings-title">Pengaturan</h1>
+      </header>
+
+      <div class="scroll-area settings-body">
+        <!-- Section 1: APPEARANCE -->
+        <div class="settings-section">
+          <h2 id="sec-appearance-title" class="section-label">TAMPILAN</h2>
+
+          <div class="field">
+            <span id="sec-theme-label">Tema</span>
+            <div class="theme-segment" id="theme-segment" role="radiogroup">
+              <button type="button" class="theme-seg-btn" data-theme-val="system"></button>
+              <button type="button" class="theme-seg-btn" data-theme-val="light"></button>
+              <button type="button" class="theme-seg-btn" data-theme-val="dark"></button>
+            </div>
+          </div>
+
+          <label class="field">
+            <span id="sec-locale-label">Bahasa</span>
+            <select id="setting-locale">
+              <option value="id">Bahasa Indonesia</option>
+              <option value="en">English</option>
+              <option value="es">Español</option>
+              <option value="fr">Français</option>
+              <option value="de">Deutsch</option>
+              <option value="pt">Português</option>
+              <option value="ja">日本語</option>
+              <option value="ko">한국어</option>
+              <option value="zh">中文 (简体)</option>
+              <option value="ar">العربية</option>
+            </select>
+          </label>
+
+          <label class="setting-toggle-row">
+            <div>
+              <strong id="sec-show-timer-label"></strong>
+              <small id="sec-show-timer-hint"></small>
+            </div>
+            <input id="setting-show-timer" type="checkbox" class="pill-switch">
+          </label>
+        </div>
+
+        <!-- Section 2: CODES -->
+        <div class="settings-section">
+          <h2 id="sec-codes-title" class="section-label">KODE</h2>
+
+          <label class="setting-toggle-row">
+            <div>
+              <strong id="sec-hide-codes-label"></strong>
+              <small id="sec-hide-codes-hint"></small>
+            </div>
+            <input id="setting-hide-codes" type="checkbox" class="pill-switch">
+          </label>
+
+          <label class="setting-toggle-row">
+            <div>
+              <strong id="sec-grouped-label"></strong>
+              <small id="sec-grouped-hint"></small>
+            </div>
+            <input id="setting-grouped" type="checkbox" class="pill-switch">
+          </label>
+
+          <label class="setting-toggle-row">
+            <div>
+              <strong id="sec-next-code-label"></strong>
+              <small id="sec-next-code-hint"></small>
+            </div>
+            <input id="setting-next-code" type="checkbox" class="pill-switch">
+          </label>
+
+          <label class="setting-toggle-row">
+            <div>
+              <strong id="sec-compact-label"></strong>
+              <small id="sec-compact-hint"></small>
+            </div>
+            <input id="setting-compact" type="checkbox" class="pill-switch">
+          </label>
+
+          <label class="field">
+            <span id="sec-default-sort-label"></span>
+            <select id="setting-default-sort"></select>
+          </label>
+        </div>
+
+        <!-- Section 3: IMPORT/EXPORT -->
+        <div class="settings-section">
+          <h2 id="sec-data-title" class="section-label">IMPOR / EKSPOR</h2>
+          <button type="button" id="btn-settings-import-export" class="nav-row-card"></button>
+        </div>
+
+        <!-- Section 4: SECURITY -->
+        <div class="settings-section">
+          <h2 id="sec-security-title" class="section-label section-label-icon"></h2>
+
+          <label class="setting-toggle-row">
+            <div>
+              <strong id="sec-pass-toggle-label"></strong>
+              <small id="sec-pass-toggle-hint"></small>
+            </div>
+            <input id="setting-pass-toggle" type="checkbox" class="pill-switch">
+          </label>
+
+          <div id="security-pass-controls" class="sub-panel" hidden>
+            <button type="button" id="btn-open-change-pass" class="btn btn-secondary btn-sm"></button>
+          </div>
+
+          <label class="field">
+            <span id="sec-autolock-label"></span>
+            <select id="setting-autolock"></select>
+            <small id="sec-autolock-hint" class="hint-text" hidden></small>
+          </label>
+
+          <form id="password-manager-form" class="stack-form sub-panel" hidden>
+            <label class="field" id="pm-current-wrap" hidden>
+              <span id="pm-current-label"></span>
+              <div class="input-with-action">
+                <input id="pm-current" type="password" autocomplete="current-password">
+                <button type="button" class="icon-btn eye-toggle" data-target="pm-current" aria-label="Toggle password"></button>
+              </div>
+            </label>
+            <div id="pm-new-fields">
+              <label class="field">
+                <span id="pm-new-label"></span>
+                <div class="input-with-action">
+                  <input id="pm-new" type="password" minlength="8" autocomplete="new-password">
+                  <button type="button" class="icon-btn eye-toggle" data-target="pm-new" aria-label="Toggle password"></button>
+                </div>
+                <div class="strength-meter"><div id="pm-strength-bar" class="strength-bar"></div></div>
+                <small id="pm-strength-text" class="hint-text"></small>
+              </label>
+              <label class="field">
+                <span id="pm-confirm-label"></span>
+                <input id="pm-confirm" type="password" minlength="8" autocomplete="new-password">
+              </label>
+            </div>
+            <div class="btn-row">
+              <button type="submit" id="pm-submit" class="btn btn-tonal flex-1"></button>
+              <button type="button" id="pm-cancel" class="btn btn-secondary"></button>
+            </div>
+          </form>
+
+          <!-- Inline Danger Box matching reference -->
+          <div class="danger-card">
+            <strong id="sec-delete-card-title" class="danger-card-title"></strong>
+            <input id="settings-delete-input" type="text" autocomplete="off" spellcheck="false">
+            <small id="sec-delete-card-hint" class="muted"></small>
+            <button type="button" id="btn-settings-reset" class="btn btn-danger-outline btn-full" disabled></button>
+          </div>
+        </div>
+
+        <!-- Section 5: VAULT INFO -->
+        <div class="settings-section">
+          <h2 id="sec-diag-title" class="section-label">INFO VAULT</h2>
+          <ul class="diag-list">
+            <li id="diag-stats"></li>
+            <li id="diag-crypto"></li>
+            <li id="diag-clock"></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- In-Popup Modal Overlay -->
+    <div id="modal-backdrop" class="modal-backdrop" hidden>
+      <div id="modal-dialog" class="modal-card" role="dialog" aria-modal="true">
+        <div class="modal-header">
+          <h2 id="modal-title"></h2>
+          <button type="button" id="modal-close" class="icon-btn-mini" aria-label="Close">×</button>
+        </div>
+        <div id="modal-body" class="modal-body"></div>
+      </div>
+    </div>
+
+    <!-- Floating Toast -->
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  </div>
+
+  <!-- Safe Duotone Geometric SVG Icons (zero xmlns URL, zero innerHTML, zero gradients) -->
+  <template id="tpl-icon-monitor">
+    <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="2.5" y="3.5" width="19" height="13" rx="2.5" fill="currentColor" fill-opacity="0.14"/>
+      <path d="M9 20.5h6"/>
+      <path d="M12 16.5v4"/>
+      <circle cx="12" cy="10" r="1.4" fill="currentColor" stroke="none"/>
+    </svg>
+  </template>
+  <template id="tpl-icon-sun">
+    <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="4.5" fill="currentColor" fill-opacity="0.18"/>
+      <path d="M12 2.5v2.2"/>
+      <path d="M12 19.3v2.2"/>
+      <path d="M5.28 5.28l1.55 1.55"/>
+      <path d="M17.17 17.17l1.55 1.55"/>
+      <path d="M2.5 12h2.2"/>
+      <path d="M19.3 12h2.2"/>
+      <path d="M5.28 18.72l1.55-1.55"/>
+      <path d="M17.17 6.83l1.55-1.55"/>
+    </svg>
+  </template>
+  <template id="tpl-icon-moon">
+    <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20.2 14.3A8.5 8.5 0 0 1 9.7 3.8a8.6 8.6 0 1 0 10.5 10.5Z" fill="currentColor" fill-opacity="0.16"/>
+      <circle cx="17.5" cy="6.5" r="1.1" fill="currentColor" stroke="none"/>
+    </svg>
+  </template>
+  <template id="tpl-icon-transfer">
+    <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="3.5" width="18" height="17" rx="3.5" fill="currentColor" fill-opacity="0.1"/>
+      <path d="M7.5 9.5h8.5l-2.3-2.3"/>
+      <path d="M16.5 14.5H8l2.3 2.3"/>
+    </svg>
+  </template>
+  <template id="tpl-icon-chevron-right">
+    <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m9.5 6.5 5.5 5.5-5.5 5.5"/>
+    </svg>
+  </template>
+  <template id="tpl-icon-shield-outline">
+    <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 2.8 4.2 5.9v5.7c0 5 3.3 8.6 7.8 10.1 4.5-1.5 7.8-5.1 7.8-10.1V5.9L12 2.8Z" fill="currentColor" fill-opacity="0.14"/>
+      <circle cx="12" cy="11" r="1.7" fill="currentColor" stroke="none"/>
+      <path d="M12 12.7v3"/>
+    </svg>
+  </template>
+  <template id="tpl-icon-plus">
+    <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 5v14"/>
+      <path d="M5 12h14"/>
+    </svg>
+  </template>
+  <template id="tpl-icon-qr">
+    <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="3" width="7.2" height="7.2" rx="1.5" fill="currentColor" fill-opacity="0.14"/>
+      <rect x="13.8" y="3" width="7.2" height="7.2" rx="1.5" fill="currentColor" fill-opacity="0.14"/>
+      <rect x="3" y="13.8" width="7.2" height="7.2" rx="1.5" fill="currentColor" fill-opacity="0.14"/>
+      <rect x="5.4" y="5.4" width="2.4" height="2.4" rx="0.4" fill="currentColor" stroke="none"/>
+      <rect x="16.2" y="5.4" width="2.4" height="2.4" rx="0.4" fill="currentColor" stroke="none"/>
+      <rect x="5.4" y="16.2" width="2.4" height="2.4" rx="0.4" fill="currentColor" stroke="none"/>
+      <rect x="14" y="14" width="2.8" height="2.8" rx="0.6" fill="currentColor" stroke="none"/>
+      <path d="M20.5 14v2.5"/>
+      <path d="M14 20.5h3.5"/>
+      <rect x="18.2" y="18.2" width="2.6" height="2.6" rx="0.6" fill="currentColor" stroke="none"/>
+    </svg>
+  </template>
+  <template id="tpl-icon-key">
+    <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="8" cy="15.5" r="4.7" fill="currentColor" fill-opacity="0.16"/>
+      <circle cx="7.4" cy="16.1" r="1.35" fill="currentColor" stroke="none"/>
+      <path d="M11.6 12.1 20.5 3.2"/>
+      <path d="M17.2 6.5 20 9.3"/>
+      <path d="M14.5 9.2 16.6 11.3"/>
+    </svg>
+  </template>
+  <template id="tpl-icon-clipboard">
+    <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="4.5" y="4.5" width="15" height="17" rx="2.5" fill="currentColor" fill-opacity="0.14"/>
+      <rect x="8.5" y="2.5" width="7" height="3.8" rx="1.2" fill="currentColor" fill-opacity="0.24"/>
+      <path d="M8.5 11.5h7"/>
+      <path d="M8.5 15.5h4.5"/>
+    </svg>
+  </template>
+  <template id="tpl-icon-download">
+    <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 15.5v3A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5v-3" fill="currentColor" fill-opacity="0.12"/>
+      <path d="M12 3.5v11.5"/>
+      <path d="m7.5 10.8 4.5 4.5 4.5-4.5"/>
+    </svg>
+  </template>
+  <template id="tpl-icon-check">
+    <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity="0.16" stroke="none"/>
+      <polyline points="7.5 12.5 10.6 15.6 16.8 8.8"/>
+    </svg>
+  </template>
+  <template id="tpl-icon-star">
+    <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="12 2.8 14.85 8.55 21.2 9.48 16.6 13.96 17.68 20.28 12 17.3 6.32 20.28 7.4 13.96 2.8 9.48 9.15 8.55 12 2.8"/>
+    </svg>
+  </template>
+  <template id="tpl-icon-star-fill">
+    <svg class="svg-icon" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="12 2.8 14.85 8.55 21.2 9.48 16.6 13.96 17.68 20.28 12 17.3 6.32 20.28 7.4 13.96 2.8 9.48 9.15 8.55 12 2.8"/>
+    </svg>
+  </template>
+  <template id="tpl-icon-edit">
+    <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12.5 20h7.5"/>
+      <path d="m16 4 4 4L8.5 19.5 4 20l.5-4.5Z" fill="currentColor" fill-opacity="0.15"/>
+    </svg>
+  </template>
+  <template id="tpl-icon-trash">
+    <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5.5 6.5h13l-.9 12.6a2 2 0 0 1-2 1.9H8.4a2 2 0 0 1-2-1.9L5.5 6.5Z" fill="currentColor" fill-opacity="0.14"/>
+      <path d="M3.5 6.5h17"/>
+      <path d="M9 6.5V4.2A1.2 1.2 0 0 1 10.2 3h3.6A1.2 1.2 0 0 1 15 4.2v2.3"/>
+      <path d="M10 11v5"/>
+      <path d="M14 11v5"/>
+    </svg>
+  </template>
+  <template id="tpl-icon-up">
+    <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m6.5 14.5 5.5-5.5 5.5 5.5"/>
+    </svg>
+  </template>
+  <template id="tpl-icon-down">
+    <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m6.5 9.5 5.5 5.5 5.5-5.5"/>
+    </svg>
+  </template>
+  <template id="tpl-icon-lock">
+    <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="4" y="10.5" width="16" height="10.5" rx="2.6" fill="currentColor" fill-opacity="0.16"/>
+      <path d="M7.5 10.5V7.5a4.5 4.5 0 0 1 9 0v3"/>
+      <circle cx="12" cy="15.5" r="1.4" fill="currentColor" stroke="none"/>
+    </svg>
+  </template>
+  <template id="tpl-icon-unlock">
+    <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="4" y="10.5" width="16" height="10.5" rx="2.6" fill="currentColor" fill-opacity="0.16"/>
+      <path d="M7.5 10.5V7.5a4.5 4.5 0 0 1 8.8-1.3"/>
+      <circle cx="12" cy="15.5" r="1.4" fill="currentColor" stroke="none"/>
+    </svg>
+  </template>
+  <template id="tpl-icon-settings">
+    <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 2.8 14.3 4l2.6-.3.9 2.5 2.4 1.2-.5 2.6 1.5 2.2-1.5 2.2.5 2.6-2.4 1.2-.9 2.5-2.6-.3-2.3 1.2-2.3-1.2-2.6.3-.9-2.5-2.4-1.2.5-2.6L2.8 12l1.5-2.2-.5-2.6 2.4-1.2.9-2.5L9.7 4 12 2.8Z" fill="currentColor" fill-opacity="0.12"/>
+      <circle cx="12" cy="12" r="3.4" fill="currentColor" fill-opacity="0.18"/>
+    </svg>
+  </template>
+  <template id="tpl-icon-export">
+    <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 15.5v3A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5v-3" fill="currentColor" fill-opacity="0.12"/>
+      <path d="M12 15V3.5"/>
+      <path d="m7.5 8 4.5-4.5L16.5 8"/>
+    </svg>
+  </template>
+  <template id="tpl-icon-search">
+    <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="10.8" cy="10.8" r="6.8" fill="currentColor" fill-opacity="0.12"/>
+      <path d="m20.5 20.5-4.3-4.3"/>
+    </svg>
+  </template>
+  <template id="tpl-icon-back">
+    <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M19 12H5.5"/>
+      <path d="m11 6.5-5.5 5.5 5.5 5.5"/>
+    </svg>
+  </template>
+  <template id="tpl-icon-eye">
+    <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2.2 12s3.6-6.5 9.8-6.5 9.8 6.5 9.8 6.5-3.6 6.5-9.8 6.5-9.8-6.5-9.8-6.5Z" fill="currentColor" fill-opacity="0.12"/>
+      <circle cx="12" cy="12" r="2.8" fill="currentColor" fill-opacity="0.25"/>
+    </svg>
+  </template>
+  <template id="tpl-icon-eye-off">
+    <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M10.1 6a9.6 9.6 0 0 1 1.9-.2c6.2 0 9.8 6.2 9.8 6.2a13.4 13.4 0 0 1-2.5 3.3"/>
+      <path d="M14.3 14.3a3 3 0 0 1-4.2-4.2"/>
+      <path d="M6.4 6.7C3.8 8.6 2.2 12 2.2 12s3.6 6.2 9.8 6.2c1.7 0 3.2-.4 4.5-1"/>
+      <line x1="3" y1="3" x2="21" y2="21"/>
+    </svg>
+  </template>
+  <template id="tpl-icon-more">
+    <svg class="svg-icon" viewBox="0 0 24 24" fill="currentColor">
+      <circle cx="12" cy="5.5" r="1.75"/>
+      <circle cx="12" cy="12" r="1.75"/>
+      <circle cx="12" cy="18.5" r="1.75"/>
+    </svg>
+  </template>
+  <template id="tpl-icon-copy">
+    <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="8.5" y="8.5" width="12" height="12" rx="2.2" fill="currentColor" fill-opacity="0.15"/>
+      <path d="M5.5 15H4.8A1.8 1.8 0 0 1 3 13.2V4.8A1.8 1.8 0 0 1 4.8 3h8.4A1.8 1.8 0 0 1 15 4.8v.7"/>
+    </svg>
+  </template>
+  <template id="tpl-icon-file">
+    <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 2.8H6.5A2.2 2.2 0 0 0 4.3 5v14a2.2 2.2 0 0 0 2.2 2.2h11a2.2 2.2 0 0 0 2.2-2.2V8.5L14 2.8Z" fill="currentColor" fill-opacity="0.13"/>
+      <path d="M14 2.8V8.5h5.7"/>
+      <path d="M8.5 13h7"/>
+      <path d="M8.5 16.5h4.5"/>
+    </svg>
+  </template>
+  <template id="tpl-icon-close">
+    <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity="0.12" stroke="none"/>
+      <line x1="16" y1="8" x2="8" y2="16"/>
+      <line x1="8" y1="8" x2="16" y2="16"/>
+    </svg>
+  </template>
+  <template id="tpl-icon-external">
+    <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3.5" y="6.5" width="14" height="14" rx="2.5" fill="currentColor" fill-opacity="0.13"/>
+      <path d="M14.5 3.5h6v6"/>
+      <path d="m11 13 9.5-9.5"/>
+    </svg>
+  </template>
+  <template id="tpl-icon-upload">
+    <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 15.5v3A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5v-3" fill="currentColor" fill-opacity="0.12"/>
+      <path d="M12 15.5V4"/>
+      <path d="m7.5 8.5 4.5-4.5 4.5 4.5"/>
+    </svg>
+  </template>
+  <template id="tpl-icon-image">
+    <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="3.5" width="18" height="17" rx="2.5" fill="currentColor" fill-opacity="0.12"/>
+      <circle cx="8.5" cy="9" r="1.6" fill="currentColor" stroke="none"/>
+      <path d="M4.5 18 10 12.5l3.3 3.3 2.7-2.7 4.5 4.9" fill="currentColor" fill-opacity="0.18"/>
+    </svg>
+  </template>
+  <template id="tpl-ring">
+    <svg class="ring-svg" viewBox="0 0 36 36">
+      <circle class="ring-track" cx="18" cy="18" r="15"/>
+      <circle class="ring-progress" cx="18" cy="18" r="15"/>
+    </svg>
+  </template>
+
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+.DS_Store
+*.log
+.env
+.env.*
+*.backup
+*.vault
+*.secret
+*.key
+*.pem
+test-data/
+release-*.zip

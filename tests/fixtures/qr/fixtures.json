@@ -1,0 +1,67 @@
+[
+  {
+    "id": "01-totp-sha1",
+    "file": "01-totp-sha1.png",
+    "payload": "otpauth://totp/Synthetic%3Asha1%40example.test?secret=GEYTKLBRGIYSYMJRGAWDCMJWFQYTANBMGEYDCLBRGE3CYMJQGUWDSOJMGQ2SYOJXFQYTCNZMGEYTMLBRGA2CYMJQGEWDCMJQFQYTCNRMGEYDKLBZHEWDSNZMGEYTMLBRGEYSYMJRGQWDINJMGEYTKLBRGAYSYOJZFQYTCNBMGEYDCLBRGE3CYNBVFQ2DQLBUHE&issuer=Synthetic&algorithm=SHA1&digits=6"
+  },
+  {
+    "id": "02-totp-sha256",
+    "file": "02-totp-sha256.png",
+    "payload": "otpauth://totp/Synthetic%3Asha256%40example.test?secret=GEYTKLBRGIYSYMJRGAWDCMJWFQYTANBMGEYDCLBRGE3CYMJQGUWDSOJMGQ2SYOJXFQYTCNZMGEYTMLBRGA2CYMJQGEWDCMJQFQYTCNRMGEYDKLBZHEWDSNZMGEYTMLBRGEYSYMJRGQWDINJMGEYTKLBRGAYSYOJZFQYTCNBMGEYDCLBRGE3CYNBVFQ2DQLBVGA&issuer=Synthetic&algorithm=SHA256&digits=6"
+  },
+  {
+    "id": "03-totp-sha512",
+    "file": "03-totp-sha512.png",
+    "payload": "otpauth://totp/Synthetic%3Asha512%40example.test?secret=GEYTKLBRGIYSYMJRGAWDCMJWFQYTANBMGEYDCLBRGE3CYMJQGUWDSOJMGQ2SYOJXFQYTCNZMGEYTMLBRGA2CYMJQGEWDCMJQFQYTCNRMGEYDKLBZHEWDSNZMGEYTMLBRGEYSYMJRGQWDINJMGEYTKLBRGAYSYOJZFQYTCNBMGEYDCLBRGE3CYNBVFQ2DQLBVGE&issuer=Synthetic&algorithm=SHA512&digits=6"
+  },
+  {
+    "id": "04-totp-8-digits",
+    "file": "04-totp-8-digits.png",
+    "payload": "otpauth://totp/Synthetic%3Aeight%40example.test?secret=GEYTKLBRGIYSYMJRGAWDCMJWFQYTANBMGEYDCLBRGE3CYMJQGUWDSOJMGQ2SYOJXFQYTCNZMGEYTMLBRGA2CYMJQGEWDCMJQFQYTCNRMGEYDKLBZHEWDSNZMGEYTMLBRGEYSYMJRGQWDINJMGEYTKLBRGAYSYOJZFQYTCNBMGEYDCLBRGE3CYNBVFQ2DQLBUHE&issuer=Synthetic&algorithm=SHA1&digits=8"
+  },
+  {
+    "id": "05-hotp",
+    "file": "05-hotp.png",
+    "payload": "otpauth://hotp/Synthetic%3Ahotp%40example.test?secret=GEYTKLBRGIYSYMJRGAWDCMJWFQYTANBMGEYDCLBRGE3CYMJQGUWDSOJMGQ2SYOJXFQYTCNZMGEYTMLBRGA2CYMJQGEWDCMJQFQYTCNRMGEYDKLBZHEWDSNZMGEYTMLBRGEYSYMJRGQWDINJMGEYTKLBRGAYSYOJZFQYTCNBMGEYDCLBRGE3CYNBVFQ2DQLBVGA&issuer=Synthetic&algorithm=SHA1&digits=6&counter=4"
+  },
+  {
+    "id": "06-google-migration-single",
+    "file": "06-google-migration-single.png",
+    "payload": "otpauth-migration://offline/?data=ClAKIXN5bnRoZXRpYy1hdXRoZW50aWNhdG9yLXNlY3JldC0wMRIabWlncmF0aW9uLW9uZUBleGFtcGxlLnRlc3QaCVN5bnRoZXRpYyABKAEwAhABGAEgAChN"
+  },
+  {
+    "id": "07-google-migration-multiple",
+    "file": "07-google-migration-multiple.png",
+    "payload": "otpauth-migration://offline/?data=ClAKIXN5bnRoZXRpYy1hdXRoZW50aWNhdG9yLXNlY3JldC0wMRIabWlncmF0aW9uLW9uZUBleGFtcGxlLnRlc3QaCVN5bnRoZXRpYyABKAEwAgpQCiFzeW50aGV0aWMtYXV0aGVudGljYXRvci1zZWNyZXQtMDISGm1pZ3JhdGlvbi10d29AZXhhbXBsZS50ZXN0GglTeW50aGV0aWMgAigCMAIQARgBIAAoTQ"
+  },
+  {
+    "id": "08-google-migration-batch-1",
+    "file": "08-google-migration-batch-1.png",
+    "payload": "otpauth-migration://offline/?data=ClAKIXN5bnRoZXRpYy1hdXRoZW50aWNhdG9yLXNlY3JldC0wMRIabWlncmF0aW9uLW9uZUBleGFtcGxlLnRlc3QaCVN5bnRoZXRpYyABKAEwAhABGAIgAChY"
+  },
+  {
+    "id": "09-google-migration-batch-2",
+    "file": "09-google-migration-batch-2.png",
+    "payload": "otpauth-migration://offline/?data=ClAKIXN5bnRoZXRpYy1hdXRoZW50aWNhdG9yLXNlY3JldC0wMhIabWlncmF0aW9uLXR3b0BleGFtcGxlLnRlc3QaCVN5bnRoZXRpYyACKAIwAhABGAIgAShY"
+  },
+  {
+    "id": "10-duplicate-account",
+    "file": "10-duplicate-account.png",
+    "payload": "otpauth://totp/Synthetic%3Asha1%40example.test?secret=GEYTKLBRGIYSYMJRGAWDCMJWFQYTANBMGEYDCLBRGE3CYMJQGUWDSOJMGQ2SYOJXFQYTCNZMGEYTMLBRGA2CYMJQGEWDCMJQFQYTCNRMGEYDKLBZHEWDSNZMGEYTMLBRGEYSYMJRGQWDINJMGEYTKLBRGAYSYOJZFQYTCNBMGEYDCLBRGE3CYNBVFQ2DQLBUHE&issuer=Synthetic&algorithm=SHA1&digits=6"
+  },
+  {
+    "id": "11-invalid-otpauth",
+    "file": "11-invalid-otpauth.png",
+    "payload": "otpauth://totp/Synthetic:invalid?secret=NOT-BASE32&issuer=Synthetic"
+  },
+  {
+    "id": "12-malformed-migration",
+    "file": "12-malformed-migration.png",
+    "payload": "otpauth-migration://offline/?data=@@@not-base64@@@"
+  },
+  {
+    "id": "13-non-otp-qr",
+    "file": "13-non-otp-qr.png",
+    "payload": "not-otp-payload"
+  }
+]

@@ -1,0 +1,30 @@
+{
+  "name": "2fa-authenticator",
+  "version": "0.3.0",
+  "description": "Offline-first Chromium MV3 2FA Authenticator",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:production": "NODE_ENV=production node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "coverage": "node --experimental-test-coverage --import tsx --test tests/*.test.ts",
+    "lint": "node scripts/lint.mjs",
+    "audit": "npm audit --omit=optional",
+    "security-check": "node scripts/security-check.mjs",
+    "secret-scan": "node scripts/secret-scan.mjs",
+    "artifact-check": "node scripts/artifact-check.mjs",
+    "verify": "npm run typecheck && npm test && npm run lint && npm run build:production && npm run security-check && npm run secret-scan && npm run artifact-check"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "esbuild": "^0.25.0",
+    "qrcode-generator": "1.4.4",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3"
+  },
+  "dependencies": {
+    "jsqr": "1.4.0"
+  }
+}
